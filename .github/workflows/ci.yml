@@ -83,68 +83,10 @@ jobs:
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build da Imagem Docker
-        run: docker build -t helptech-backend .
+        run: docker build -t helptech-backend:v5 .
 
       - name: Tag e Push da Imagem
         run: |
-          docker tag helptech-backend ${{ secrets.DOCKER_USERNAME }}/helptech-backend:v4
-          docker push ${{ secrets.DOCKER_USERNAME }}/helptech-backend:v4
+          docker tag helptech-backend ${{ secrets.DOCKER_USERNAME }}/helptech-backend:v5
+          docker push ${{ secrets.DOCKER_USERNAME }}/helptech-backend:v5
 
-  # ============================================
-  # 3. DEPLOY MANUAL NA AWS EKS
-  # ============================================
-  deploy-kubernetes:
-    name: Deploy AWS EKS
-    runs-on: ubuntu-latest
-    needs: docker-build
-
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      inputs.deploy == true
-
-    permissions:
-      contents: read
-      id-token: write
-
-    environment: production
-
-    steps:
-      - name: Checkout do repositório
-        uses: actions/checkout@v4
-
-      - name: Configurar credenciais AWS
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: us-east-1
-
-      - name: Configurar acesso ao EKS
-        run: |
-          aws eks update-kubeconfig \
-            --region us-east-1 \
-            --name helptech-eks
-
-      - name: Verificar namespace
-        run: kubectl get namespace helptech
-
-      - name: Verificar deployment existente
-        run: |
-          kubectl get deployment backend-deployment \
-            -n helptech
-
-      - name: Atualizar imagem do backend
-        run: |
-          kubectl set image deployment/backend-deployment \
-            backend-container=${{ secrets.DOCKER_USERNAME }}/helptec_be:${{ github.sha }} \
-            -n helptech
-
-      - name: Aguardar rollout
-        run: |
-          kubectl rollout status deployment/backend-deployment \
-            -n helptech \
-            --timeout=300s
-
-      - name: Verificar pods
-        run: |
-          kubectl get pods -n helptech
-          kubectl get deployments -n helptech
