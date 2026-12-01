@@ -84,12 +84,12 @@ jobs:
           
 
       - name: Build da Imagem Docker
-        run: docker build -t helptech-backend .
+        run: docker build -t helptech-backend:v5 .
 
       - name: Tag e Push da Imagem
         run: |
-          docker tag helptech-backend ${{ secrets.DOCKER_USERNAME }}/helptech-backend:v4
-          docker push ${{ secrets.DOCKER_USERNAME }}/helptech-backend:v4
+          docker tag helptech-backend ${{ secrets.DOCKER_USERNAME }}/helptech-backend:v5
+          docker push ${{ secrets.DOCKER_USERNAME }}/helptech-backend:v5
 
   # ============================================
   # 3. DEPLOY MANUAL NA AWS EKS
