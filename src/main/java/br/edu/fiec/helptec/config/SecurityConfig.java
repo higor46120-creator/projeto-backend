@@ -95,15 +95,13 @@ public class SecurityConfig {
                 // Configura autorização das rotas
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_MATCHERS).permitAll()
-                        // Servidor MCP (agentes de IA): exige o mesmo JWT da API no cabeçalho
-                        // "Authorization: Bearer <token>". As permissões por papel (@PreAuthorize)
-                        // de cada ferramenta continuam valendo.
-                        .requestMatchers(MCP_MATCHERS).authenticated()
+                        // Servidor MCP (agentes de IA): público, não exige JWT.
+                        .requestMatchers(MCP_MATCHERS).permitAll()
                         .anyRequest().authenticated()
                 )
 
                 // Quem não está autenticado recebe uma resposta diferente conforme o cliente:
-                //  1) API, mobile, front (fetch com token) e MCP -> 401 com WWW-Authenticate: Bearer
+                //  1) API, mobile e front (fetch com token) -> 401 com WWW-Authenticate: Bearer
                 //  2) Navegador abrindo uma página do backend (ex.: localhost:8080) -> login do Google
                 // A primeira regra também é a padrão: o que não casar com nenhuma recebe 401.
                 .exceptionHandling(exception -> exception
@@ -137,7 +135,7 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /** 401 + WWW-Authenticate: Bearer (o cabeçalho orienta clientes de API e MCP a mandar o JWT). */
+    /** 401 + WWW-Authenticate: Bearer (o cabeçalho orienta clientes de API a mandar o JWT). */
     private static AuthenticationEntryPoint bearerEntryPoint() {
         return (request, response, authException) -> {
             response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer realm=\"helptec\"");
@@ -146,7 +144,7 @@ public class SecurityConfig {
     }
 
     /**
-     * Chamadas de API: rotas da API (todas em /api/v1, mais o /mcp), qualquer requisição com
+     * Chamadas de API: rotas da API (todas em /api/v1), qualquer requisição com
      * cabeçalho Authorization (mobile e front com token) ou que peça JSON.
      */
     private static RequestMatcher requisicaoDeApi() {
@@ -155,7 +153,6 @@ public class SecurityConfig {
         pedeJson.setIgnoredMediaTypes(Set.of(MediaType.ALL));
         return new OrRequestMatcher(
                 path.matcher("/api/**"),
-                path.matcher("/mcp/**"),
                 new RequestHeaderRequestMatcher(HttpHeaders.AUTHORIZATION),
                 pedeJson
         );
